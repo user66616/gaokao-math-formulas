@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>新高考高中數學 · 全章節公式與破題寶典</title>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <!-- 頂部功能層：Liquid Glass 導覽工具列 -->
+    <header class="toolbar glass" role="banner">
+      <div class="toolbar-leading">
+        <!-- 窄螢幕 (<900px)：一鍵呼出 iOS 章節目錄底部面板 (Bottom Sheet) -->
+        <button
+          type="button"
+          class="chapter-picker-btn"
+          id="openChapterSheetBtn"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+        >
+          <span class="picker-eyebrow" id="mobileBookBadge">必修一</span>
+          <span class="picker-title" id="mobileChapterTitle">01 集合與常用邏輯用語</span>
+          <svg class="icon-svg icon-chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <!-- 寬螢幕 (>=900px)：應用識別與主視圖切換 -->
+        <button type="button" class="desktop-brand" id="brandHome">
+          <span class="brand-glyph" aria-hidden="true">&sum;</span>
+          <span class="brand-name" data-i18n>新高考數學寶典</span>
+        </button>
+      </div>
+
+      <!-- 寬螢幕 (>=900px) 頂部導覽段 -->
+      <nav class="desktop-nav" aria-label="主要功能分區">
+        <div class="segmented" role="tablist">
+          <button type="button" class="nav-seg-btn" data-view="chapter" aria-pressed="true">
+            <span data-i18n>章節精講</span>
+          </button>
+          <button type="button" class="nav-seg-btn" data-view="tricks" aria-pressed="false">
+            <span data-i18n>秒殺技巧</span>
+          </button>
+          <button type="button" class="nav-seg-btn" data-view="favorites" aria-pressed="false">
+            <span data-i18n>重點收藏</span>
+            <span class="count-pill" id="desktopFavCount">0</span>
+          </button>
+          <button type="button" class="nav-seg-btn" data-view="blueprint" aria-pressed="false">
+            <span data-i18n>19題考情</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- 右側工具操作：背誦默寫開關 · 繁簡分段 · 桌面搜尋 -->
+      <div class="toolbar-trailing">
+        <button
+          type="button"
+          class="toolbar-pill-btn"
+          id="clozeToolbarBtn"
+          aria-pressed="false"
+          title="開啟或關閉公式背誦默寫遮罩"
+        >
+          <svg class="icon-svg" id="clozeToolbarIcon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span data-i18n>默寫</span>
+        </button>
+
+        <div class="segmented segmented--compact" role="group" aria-label="繁簡字體切換">
+          <button type="button" data-lang-btn="trad" aria-pressed="true">繁</button>
+          <button type="button" data-lang-btn="simp" aria-pressed="false">简</button>
+        </div>
+
+        <button
+          type="button"
+          class="desktop-search-btn"
+          id="openSearchDesktopBtn"
+          aria-label="搜尋全書公式、技巧與例題"
+        >
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
+          </svg>
+          <span data-i18n>搜尋公式或技巧</span>
+          <kbd class="kbd-tag">⌘K</kbd>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主體自適應雙欄佈局 (寬螢幕 >=900px 顯示側邊欄，窄螢幕單欄全寬) -->
+    <div class="split" id="workspaceSplit">
+      <aside class="sidebar" id="desktopSidebar" aria-label="五冊十八章教材目錄">
+        <div class="sidebar-progress">
+          <div class="sidebar-progress-top">
+            <span class="t-footnote t-secondary" data-i18n>核心公式掌握進度</span>
+            <span class="t-footnote t-accent progress-num" id="desktopMasteryCount">0 / 95</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="desktopProgressTrack">
+            <div class="progress-fill" id="desktopMasteryFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="scope-chips" id="desktopModuleChips" role="group" aria-label="專題模塊篩選"></div>
+
+        <div class="sidebar-scroll" id="desktopChapterTree"></div>
+      </aside>
+
+      <!-- 內容層：標準分組背景與卡片（不使用玻璃模糊以確保長文與數學公式極致清晰） -->
+      <main class="screen" id="mainCanvas" tabindex="-1"></main>
+    </div>
+
+    <!-- 窄螢幕 (<900px) 底部懸浮功能層：iOS Liquid Glass 膠囊標籤列 (Tab Bar) -->
+    <nav class="tabbar glass" aria-label="主導覽列">
+      <button type="button" class="tab" data-tab-view="chapter" aria-current="page">
+        <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+        </svg>
+        <span data-i18n>章節</span>
+      </button>
+      <button type="button" class="tab" data-tab-view="tricks">
+        <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span data-i18n>技巧</span>
+      </button>
+      <button type="button" class="tab" data-tab-view="favorites">
+        <span class="tab-icon-wrap">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span class="tab-dot-badge" id="mobileFavBadge" hidden>0</span>
+        </span>
+        <span data-i18n>收藏</span>
+      </button>
+      <button type="button" class="tab" data-tab-view="blueprint">
+        <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span data-i18n>考情</span>
+      </button>
+      <button type="button" class="tab" data-tab-action="search">
+        <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5"></circle>
+          <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
+        </svg>
+        <span data-i18n>搜尋</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- iOS 底部面板 1：手機端五冊十八章快速切換目錄 (Sheet) -->
+  <div class="sheet-backdrop" id="chapterSheetOverlay" hidden>
+    <div class="sheet chapter-sheet" id="chapterSheetPanel" role="dialog" aria-modal="true" aria-labelledby="chapterSheetHeading">
+      <div class="sheet-drag-zone" id="chapterSheetGrabber">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="sheet-header">
+          <div class="sheet-header-titles">
+            <h2 class="t-headline" id="chapterSheetHeading" data-i18n>選擇章節（5冊18章）</h2>
+            <span class="t-caption-1 t-secondary" id="mobileMasterySummary">已掌握 0 / 95 核心公式</span>
+          </div>
+          <button type="button" class="btn btn--plain sheet-close-btn" id="closeChapterSheetBtn" data-i18n>完成</button>
+        </div>
+      </div>
+      <div class="sheet-scope-row">
+        <div class="scope-chips scope-chips--scroll" id="mobileModuleChips"></div>
+      </div>
+      <div class="sheet-body" id="mobileChapterList"></div>
+    </div>
+  </div>
+
+  <!-- iOS 底部面板 2：全局即時搜尋 (Search Sheet) -->
+  <div class="sheet-backdrop" id="searchSheetOverlay" hidden>
+    <div class="sheet search-sheet" id="searchSheetPanel" role="dialog" aria-modal="true" aria-label="搜尋全書公式、技巧與例題">
+      <div class="sheet-drag-zone" id="searchSheetGrabber">
+        <div class="sheet-grabber mobile-grabber-only" aria-hidden="true"></div>
+        <div class="search-sheet-bar">
+          <div class="search-field-wrap">
+            <svg class="icon-svg search-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7.5"></circle>
+              <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
+            </svg>
+            <input
+              type="search"
+              id="globalSearchInput"
+              class="field search-field"
+              enterkeyhint="search"
+              placeholder="搜尋公式、極化恆等式、外接球、錯位相減、導數…"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+            />
+            <button type="button" class="search-clear-btn" id="clearSearchInputBtn" aria-label="清除搜尋文字" hidden>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
+              </svg>
+            </button>
+          </div>
+          <button type="button" class="btn btn--plain sheet-close-btn" id="closeSearchSheetBtn" data-i18n>取消</button>
+        </div>
+      </div>
+      <div class="search-suggestions-bar" id="searchQuickTags"></div>
+      <div class="sheet-body search-results-body" id="searchResultsList"></div>
+    </div>
+  </div>
+
+  <!-- 頁內輕量狀態回饋橫幅 (Non-intrusive inline feedback pill) -->
+  <div class="feedback-pill-host" id="toastContainer" aria-live="polite"></div>
+
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/katex/auto-render.min.js"></script>
+  <script src="js/utils/zhConvert.js"></script>
+  <script src="js/utils/diagrams.js"></script>
+  <script src="js/data/examBlueprint.js"></script>
+  <script src="js/data/book1.js"></script>
+  <script src="js/data/book2.js"></script>
+  <script src="js/data/book3.js"></script>
+  <script src="js/data/book4.js"></script>
+  <script src="js/data/book5.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
